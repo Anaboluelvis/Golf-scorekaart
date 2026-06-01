@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Golf Score">
+  <title>Golf Scorekaart</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f8f4;
+      --panel: #ffffff;
+      --ink: #1f2923;
+      --muted: #647067;
+      --line: #dce3dc;
+      --green: #2d7a57;
+      --green-soft: #dfeee6;
+      --blue: #315f9d;
+      --blue-soft: #e2ebf7;
+      --amber: #a96922;
+      --amber-soft: #f6eadb;
+      --danger: #9b3d35;
+      --shadow: 0 16px 40px rgba(31, 41, 35, .08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      width: min(100%, 980px);
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      margin: -16px -16px 14px;
+      padding: 14px 16px 12px;
+      background: rgba(247, 248, 244, .94);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      line-height: 1.1;
+      font-weight: 760;
+    }
+
+    .reset {
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--muted);
+      padding: 0 14px;
+      font-weight: 720;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .metric {
+      min-height: 76px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 6px 20px rgba(31, 41, 35, .04);
+    }
+
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: .78rem;
+      font-weight: 720;
+      text-transform: uppercase;
+    }
+
+    .value {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(1.35rem, 5vw, 2rem);
+      font-weight: 820;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    main {
+      display: grid;
+      gap: 14px;
+    }
+
+    section {
+      padding: 14px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, .52);
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: .82rem;
+      font-weight: 760;
+    }
+
+    .number-control {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) 48px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .step,
+    .score-btn {
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      font-weight: 860;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .step {
+      min-height: 48px;
+      font-size: 1.35rem;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      padding: 0 10px;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 780;
+    }
+
+    .explain h2,
+    .scorecard h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .stableford-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .point-tile {
+      min-height: 76px;
+      display: grid;
+      align-content: center;
+      gap: 3px;
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      text-align: center;
+    }
+
+    .point-tile strong {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .point-tile span {
+      color: var(--muted);
+      font-size: .76rem;
+      font-weight: 680;
+    }
+
+    .point-tile.good {
+      border-color: #bcd9c9;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: .94rem;
+      line-height: 1.45;
+    }
+
+    .hole-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .hole {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .hole-number {
+      display: grid;
+      place-items: center;
+      min-height: 92px;
+      border-radius: 8px;
+      background: #edf1ea;
+      font-size: 1.35rem;
+      font-weight: 860;
+    }
+
+    .hole-main {
+      display: grid;
+      gap: 8px;
+    }
+
+    .hole-info {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      align-items: center;
+    }
+
+    .mini {
+      min-height: 42px;
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfa;
+      text-align: center;
+    }
+
+    .mini b {
+      display: block;
+      font-size: .72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .mini span {
+      display: block;
+      margin-top: 2px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .par-control {
+      display: grid;
+      grid-template-columns: 28px minmax(22px, 1fr) 28px;
+      gap: 4px;
+      align-items: center;
+      margin-top: 3px;
+    }
+
+    .par-btn {
+      display: grid;
+      place-items: center;
+      min-height: 28px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--ink);
+      font-weight: 860;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .par-value {
+      font-weight: 860;
+      text-align: center;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: 64px minmax(88px, 1fr) 64px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .score-btn {
+      min-height: 58px;
+      font-size: 1.75rem;
+      background: #f9faf7;
+    }
+
+    .score-display {
+      min-height: 58px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: 2rem;
+      font-weight: 860;
+    }
+
+    .score-display.empty {
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 1rem;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .badge {
+      min-width: 70px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      text-align: center;
+      font-weight: 820;
+      white-space: nowrap;
+    }
+
+    .badge.zero {
+      background: #eef0ed;
+      color: var(--muted);
+    }
+
+    .badge.good {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .badge.bad {
+      background: #f4dfdc;
+      color: var(--danger);
+    }
+
+    .progress {
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #eef0ed;
+    }
+
+    .progress span {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: var(--green);
+      transition: width .2s ease;
+    }
+
+    .footer-space {
+      height: 28px;
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        padding: 12px;
+      }
+
+      header {
+        margin: -12px -12px 10px;
+        padding: 12px;
+      }
+
+      .summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .metric {
+        min-height: 68px;
+        padding: 8px;
+      }
+
+      .label {
+        font-size: .68rem;
+      }
+
+      .settings {
+        grid-template-columns: 1fr;
+      }
+
+      .stableford-strip {
+        grid-template-columns: repeat(5, minmax(62px, 1fr));
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .point-tile {
+        min-width: 62px;
+      }
+
+      .hole {
+        grid-template-columns: 48px minmax(0, 1fr);
+        padding: 8px;
+      }
+
+      .hole-number {
+        min-height: 106px;
+      }
+
+      .hole-info {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .score-row {
+        grid-template-columns: 58px minmax(80px, 1fr) 58px;
+      }
+
+      .score-btn,
+      .score-display {
+        min-height: 62px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="topbar">
+        <h1>Golf scorekaart</h1>
+        <button class="reset" id="resetButton" type="button">Reset</button>
+      </div>
+      <div class="summary" aria-live="polite">
+        <div class="metric">
+          <span class="label">Slagen</span>
+          <span class="value" id="totalStrokes">0</span>
+        </div>
+        <div class="metric">
+          <span class="label">Stableford</span>
+          <span class="value" id="totalPoints">0</span>
+        </div>
+        <div class="metric">
+          <span class="label">T.o.v. handicap</span>
+          <span class="value" id="handicapDelta">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="settings" aria-label="Instellingen">
+        <div class="field">
+          <label for="handicap">Mijn handicap</label>
+          <div class="number-control">
+            <button class="step" type="button" data-step="handicap" data-change="-1">-</button>
+            <input id="handicap" type="number" value="36" min="0" max="54" inputmode="decimal">
+            <button class="step" type="button" data-step="handicap" data-change="1">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="coursePar">Baan par</label>
+          <div class="number-control">
+            <button class="step" type="button" data-step="coursePar" data-change="-1">-</button>
+            <input id="coursePar" type="number" value="72" min="54" max="90" inputmode="numeric">
+            <button class="step" type="button" data-step="coursePar" data-change="1">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="holesPlayed">Gespeelde holes</label>
+          <div class="number-control">
+            <button class="step" type="button" data-step="holesPlayed" data-change="-1">-</button>
+            <input id="holesPlayed" type="number" value="18" min="1" max="18" inputmode="numeric">
+            <button class="step" type="button" data-step="holesPlayed" data-change="1">+</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="explain">
+        <h2>Stableford in het kort</h2>
+        <div class="stableford-strip" aria-label="Stableford puntentelling">
+          <div class="point-tile"><strong>0</strong><span>veel hoger</span></div>
+          <div class="point-tile"><strong>1</strong><span>1 boven netto par</span></div>
+          <div class="point-tile good"><strong>2</strong><span>netto par</span></div>
+          <div class="point-tile good"><strong>3</strong><span>1 onder</span></div>
+          <div class="point-tile good"><strong>4+</strong><span>top hole</span></div>
+        </div>
+        <p class="hint">Je handicap geeft extra slagen. Speel je precies op je handicap, dan scoor je ongeveer 2 punten per hole: 36 punten over 18 holes.</p>
+      </section>
+
+      <section class="scorecard">
+        <h2>Score per hole</h2>
+        <div class="hole-list" id="holeList"></div>
+      </section>
+      <div class="footer-space"></div>
+    </main>
+  </div>
+
+  <script>
+    const defaultPars = [4, 4, 3, 5, 4, 4, 3, 5, 4, 4, 4, 3, 5, 4, 4, 3, 5, 4];
+    const defaultIndexes = [10, 4, 18, 2, 12, 6, 16, 8, 14, 9, 3, 17, 1, 11, 5, 15, 7, 13];
+    const holes = Array.from({ length: 18 }, (_, index) => ({
+      number: index + 1,
+      par: defaultPars[index],
+      strokeIndex: defaultIndexes[index],
+      score: 0,
+    }));
+
+    const els = {
+      handicap: document.getElementById("handicap"),
+      coursePar: document.getElementById("coursePar"),
+      holesPlayed: document.getElementById("holesPlayed"),
+      totalStrokes: document.getElementById("totalStrokes"),
+      totalPoints: document.getElementById("totalPoints"),
+      handicapDelta: document.getElementById("handicapDelta"),
+      holeList: document.getElementById("holeList"),
+      resetButton: document.getElementById("resetButton"),
+    };
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function numberValue(input, fallback) {
+      const value = Number(input.value);
+      return Number.isFinite(value) ? value : fallback;
+    }
+
+    function playingStrokesForHole(handicap, strokeIndex) {
+      const base = Math.floor(handicap / 18);
+      const remainder = Math.round(handicap % 18);
+      return base + (strokeIndex <= remainder ? 1 : 0);
+    }
+
+    function pointsForHole(score, par, extraStrokes) {
+      if (!score) return 0;
+      const netScore = score - extraStrokes;
+      return Math.max(0, 2 + (par - netScore));
+    }
+
+    function formatDelta(delta) {
+      if (delta === 0) return "0";
+      return delta > 0 ? `+${delta}` : `${delta}`;
+    }
+
+    function deltaText(delta) {
+      if (delta === 0) return "op handicap";
+      return delta > 0 ? `${delta} boven handicap` : `${Math.abs(delta)} onder handicap`;
+    }
+
+    function render() {
+      const handicap = clamp(numberValue(els.handicap, 36), 0, 54);
+      const coursePar = clamp(numberValue(els.coursePar, 72), 54, 90);
+      const holesPlayed = clamp(Math.round(numberValue(els.holesPlayed, 18)), 1, 18);
+      const visibleHoles = holes.slice(0, holesPlayed);
+      const completed = visibleHoles.filter((hole) => hole.score > 0);
+      const totalStrokes = completed.reduce((sum, hole) => sum + hole.score, 0);
+      const totalPoints = completed.reduce((sum, hole) => {
+        const extra = playingStrokesForHole(handicap, hole.strokeIndex);
+        return sum + pointsForHole(hole.score, hole.par, extra);
+      }, 0);
+      const expectedPoints = completed.length * 2;
+      const delta = expectedPoints ? expectedPoints - totalPoints : 0;
+      const projectedDelta = completed.length
+        ? Math.round((delta / completed.length) * holesPlayed)
+        : 0;
+
+      els.handicap.value = handicap;
+      els.coursePar.value = coursePar;
+      els.holesPlayed.value = holesPlayed;
+      els.totalStrokes.textContent = totalStrokes;
+      els.totalPoints.textContent = totalPoints;
+      els.handicapDelta.textContent = formatDelta(projectedDelta);
+      els.handicapDelta.title = deltaText(projectedDelta);
+
+      els.holeList.innerHTML = "";
+      visibleHoles.forEach((hole) => {
+        const extra = playingStrokesForHole(handicap, hole.strokeIndex);
+        const points = pointsForHole(hole.score, hole.par, extra);
+        const netTarget = hole.par + extra;
+        const scoreLabel = hole.score ? hole.score : "Tik score";
+        const badgeClass = points >= 3 ? "good" : points === 0 ? "zero" : points < 2 ? "bad" : "";
+        const percent = Math.min(100, points * 25);
+
+        const item = document.createElement("article");
+        item.className = "hole";
+        item.innerHTML = `
+          <div class="hole-number">${hole.number}</div>
+          <div class="hole-main">
+            <div class="hole-info">
+              <div class="mini">
+                <b>Par</b>
+                <div class="par-control" aria-label="Par hole ${hole.number}">
+                  <button class="par-btn" type="button" data-hole="${hole.number}" data-par="-1" aria-label="Par hole ${hole.number} omlaag">-</button>
+                  <span class="par-value">${hole.par}</span>
+                  <button class="par-btn" type="button" data-hole="${hole.number}" data-par="1" aria-label="Par hole ${hole.number} omhoog">+</button>
+                </div>
+              </div>
+              <div class="mini"><b>Extra</b><span>+${extra}</span></div>
+              <div class="mini"><b>Netto par</b><span>${netTarget}</span></div>
+              <div class="mini"><b>Index</b><span>${hole.strokeIndex}</span></div>
+            </div>
+            <div class="score-row">
+              <button class="score-btn" type="button" data-hole="${hole.number}" data-score="-1" aria-label="Score hole ${hole.number} omlaag">-</button>
+              <div class="score-display ${hole.score ? "" : "empty"}">${scoreLabel}</div>
+              <button class="score-btn" type="button" data-hole="${hole.number}" data-score="1" aria-label="Score hole ${hole.number} omhoog">+</button>
+            </div>
+            <div class="status">
+              <span>${hole.score ? `${deltaText(2 - points)} op deze hole` : "Vul je slagen in"}</span>
+              <span class="badge ${badgeClass}">${points} pt</span>
+            </div>
+            <div class="progress" aria-hidden="true"><span style="width: ${percent}%"></span></div>
+          </div>
+        `;
+        els.holeList.appendChild(item);
+      });
+    }
+
+    document.addEventListener("click", (event) => {
+      const step = event.target.closest("[data-step]");
+      if (step) {
+        const input = els[step.dataset.step];
+        const value = numberValue(input, Number(input.value || 0));
+        input.value = value + Number(step.dataset.change);
+        render();
+      }
+
+      const score = event.target.closest("[data-score]");
+      if (score) {
+        const hole = holes[Number(score.dataset.hole) - 1];
+        const next = hole.score + Number(score.dataset.score);
+        hole.score = clamp(next, 0, 12);
+        render();
+      }
+
+      const par = event.target.closest("[data-par]");
+      if (par) {
+        const hole = holes[Number(par.dataset.hole) - 1];
+        hole.par = clamp(hole.par + Number(par.dataset.par), 3, 6);
+        render();
+      }
+    });
+
+    [els.handicap, els.coursePar, els.holesPlayed].forEach((input) => {
+      input.addEventListener("input", render);
+    });
+
+    els.resetButton.addEventListener("click", () => {
+      holes.forEach((hole) => {
+        hole.score = 0;
+      });
+      render();
+    });
+
+    render();
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>
